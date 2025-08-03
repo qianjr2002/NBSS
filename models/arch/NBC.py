@@ -299,3 +299,4 @@ if __name__ == '__main__':
     m = NBC(dim_input=Chn * 2, dim_output=Spk * 2, n_layers=4)
     y = m(x)
     print(y.shape)
+    # torch.Size([1, 257, 100, 4])

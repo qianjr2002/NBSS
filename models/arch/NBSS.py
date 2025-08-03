@@ -100,21 +100,36 @@ class NBSS(nn.Module):
 
 
 if __name__ == '__main__':
-    x = torch.randn(size=(10, 8, 16000))
-    ys = torch.randn(size=(10, 2, 16000))
+    from ptflops import get_model_complexity_info
+    x = torch.randn(size=(10, 2, 16000))
+    ys = torch.randn(size=(10, 1, 16000))
 
-    NBSS_with_NB_BLSTM = NBSS(n_channel=8, n_speaker=2, arch="NB_BLSTM")
+    NBSS_with_NB_BLSTM = NBSS(n_channel=2, n_speaker=1, arch="NB_BLSTM")
     ys_hat = NBSS_with_NB_BLSTM(x)
     neg_sisdr_loss, best_perm = pit(preds=ys_hat, target=ys, metric_func=neg_si_sdr, eval_func='min')
+    flops, params = get_model_complexity_info(NBSS_with_NB_BLSTM,
+                                              (2, 16000),
+                                              as_strings=True,
+                                              print_per_layer_stat=False)
+    print(f'NBSS_with_NB_BLSTM flops:{flops}, params:{params}')
+    # NBSS_with_NB_BLSTM flops:19.46 GMac, params:1.19 M
     print(ys_hat.shape, neg_sisdr_loss.mean())
+    # torch.Size([10, 2, 16000]) tensor(43.6377, grad_fn=<MeanBackward0>)
 
-    NBSS_with_NBC = NBSS(n_channel=8, n_speaker=2, arch="NBC")
+    NBSS_with_NBC = NBSS(n_channel=2, n_speaker=1, arch="NBC")
     ys_hat = NBSS_with_NBC(x)
     neg_sisdr_loss, best_perm = pit(preds=ys_hat, target=ys, metric_func=neg_si_sdr, eval_func='min')
+    flops, params = get_model_complexity_info(NBSS_with_NBC,
+                                              (2, 16000),
+                                              as_strings=True,
+                                              print_per_layer_stat=False)
+    print(f'NBSS_with_NBC flops:{flops}, params:{params}')
+    # NBSS_with_NBC flops:12.07 GMac, params:2.02 M
     print(ys_hat.shape, neg_sisdr_loss.mean())
+    # torch.Size([10, 1, 16000]) tensor(48.8499, grad_fn=<MeanBackward0>)
 
-    NBSS_with_NBC_small = NBSS(n_channel=8,
-                               n_speaker=2,
+    NBSS_with_NBC_small = NBSS(n_channel=2,
+                               n_speaker=1,
                                arch="NBC2",
                                arch_kwargs={
                                    "n_layers": 8, # 12 for large
@@ -134,4 +149,41 @@ if __name__ == '__main__':
                                },)
     ys_hat = NBSS_with_NBC_small(x)
     neg_sisdr_loss, best_perm = pit(preds=ys_hat, target=ys, metric_func=neg_si_sdr, eval_func='min')
+    flops, params = get_model_complexity_info(NBSS_with_NBC_small,
+                                              (2, 16000),
+                                              as_strings=True,
+                                              print_per_layer_stat=False)
+    print(f'NBSS_with_NBC_small flops:{flops}, params:{params}')
+    # NBSS_with_NBC_small flops:11.98 GMac, params:939.94 k
     print(ys_hat.shape, neg_sisdr_loss.mean())
+    # torch.Size([10, 1, 16000]) tensor(49.6458, grad_fn=<MeanBackward0>)
+
+    NBSS_with_NBC_large = NBSS(n_channel=2,
+                               n_speaker=1,
+                               arch="NBC2",
+                               arch_kwargs={
+                                   "n_layers": 12, # 12 for large
+                                   "dim_hidden": 192, # 192 for large
+                                   "dim_ffn": 384, # 384 for large
+                                   "block_kwargs": {
+                                       'n_heads': 2,
+                                       'dropout': 0,
+                                       'conv_kernel_size': 3,
+                                       'n_conv_groups': 8,
+                                       'norms': ("LN", "GBN", "GBN"),
+                                       'group_batch_norm_kwargs': {
+                                           'group_size': 257, # 129 for 8k Hz
+                                           'share_along_sequence_dim': False,
+                                       },
+                                   }
+                               },)
+    ys_hat = NBSS_with_NBC_large(x)
+    neg_sisdr_loss, best_perm = pit(preds=ys_hat, target=ys, metric_func=neg_si_sdr, eval_func='min')
+    flops, params = get_model_complexity_info(NBSS_with_NBC_large,
+                                              (2, 16000),
+                                              as_strings=True,
+                                              print_per_layer_stat=False)
+    print(f'NBSS_with_NBC_large flops:{flops}, params:{params}')
+    # NBSS_with_NBC_large flops:66.31 GMac, params:5.58 M
+    print(ys_hat.shape, neg_sisdr_loss.mean())
+    # torch.Size([10, 1, 16000]) tensor(46.9832, grad_fn=<MeanBackward0>)

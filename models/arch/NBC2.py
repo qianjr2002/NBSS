@@ -312,6 +312,7 @@ if __name__ == '__main__':
     y = NBC2_small(x)
     print(NBC2_small)
     print(y.shape)
+    # torch.Size([5, 257, 100, 4])
     NBC2_large = NBC2(
         dim_input=16,
         dim_output=4,
@@ -333,3 +334,4 @@ if __name__ == '__main__':
     y = NBC2_large(x)
     print(NBC2_large)
     print(y.shape)
+    # torch.Size([5, 257, 100, 4])
